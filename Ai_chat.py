@@ -19,6 +19,7 @@ def voice(): ## playsound
 def transcribe_and_s3(audio, words, bucket):  ## transcribe and upload to AWS
 
     ## 用OpenAI的API做STT的速度及精準度都比免費開源的whisper好太多，30秒音檔10秒內轉譯、上傳s3完畢，且文字正確
+    ## 不同種類的 openai API https://openai.com/api/pricing/
     ## see Realtime API (Audio API) https://platform.openai.com/docs/guides/speech-to-text
 
     with open(audio, "rb") as audio_file:
