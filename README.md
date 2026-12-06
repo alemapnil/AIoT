@@ -44,7 +44,7 @@ Going to the AIoT project.
 git clone https://github.com/alemapnil/AIoT.git
 ```
 ### script.bat
-Executing the script.bat to activate the virtual environment and install relative packages.
+Executing the script.bat to activate the virtual environment and install relevant packages.
 ```
 script.bat
 ```
