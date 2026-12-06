@@ -1,17 +1,17 @@
-import pyaudio, time, wave, uuid, os, boto3, cv2 # openCV-python
-import cvlib, traceback
-from cvlib.object_detection import draw_bbox
+import pyaudio, time, traceback, wave, uuid, os, boto3, cv2 # openCV-python
 from playsound import playsound
 from pydub import AudioSegment
 from opencc import OpenCC
 from openai import OpenAI
 from dotenv import load_dotenv
+from ultralytics import YOLO
+
 
 load_dotenv()
 
 
 def voice(): ## playsound
-    print('What a lovely sound ^_^')
+    print('What a lovely sound ~')
     playsound('https://d3i2i3wop7mzlm.cloudfront.net/github/seawaves.mp3')
     return 'Feel relaxed'
 
@@ -19,7 +19,7 @@ def voice(): ## playsound
 def transcribe_and_s3(audio, words, bucket):  ## transcribe and upload to AWS
 
     ## 用OpenAI的API做STT的速度及精準度都比免費開源的whisper好太多，30秒音檔10秒內轉譯、上傳s3完畢，且文字正確
-    ## 不同種類的 openai API https://openai.com/api/pricing/
+    ## 不同種類的 openai https://openai.com/api/pricing/
     ## see Realtime API (Audio API) https://platform.openai.com/docs/guides/speech-to-text
 
     with open(audio, "rb") as audio_file:
@@ -41,8 +41,8 @@ def transcribe_and_s3(audio, words, bucket):  ## transcribe and upload to AWS
     s3.upload_file(audio, bucket, f'{s3folder}/{audio}')
     s3.upload_file(words, bucket, f'{s3folder}/{words}')
 
-    print('Audio is in your s3 >>',f'./{s3folder}/{audio}')
-    print('Txt is in your s3 >>',f'./{s3folder}/{words}')
+    print('Audio is in your s3 >>',f'https://d3i2i3wop7mzlm.cloudfront.net/{s3folder}/{audio}')
+    print('Txt is in your s3 >>',f'https://d3i2i3wop7mzlm.cloudfront.net/{s3folder}/{words}')
     
 
 def SST(): ## record audio, and insert function <transcribe_and_s3>
@@ -99,44 +99,41 @@ def SST(): ## record audio, and insert function <transcribe_and_s3>
 def human_watch(): ## human detection
     ## open camera
     print('Please wait a few seconds for camera, thank you.')
+    # 載入人臉專用預訓練模型（初次執行會自動下載）
+    # 註：如果模型名稱在官方庫無直接對應，可先下載點下載 .pt 檔並填入本地路徑
+    model = YOLO('yolov12n-face.pt') 
+
+    # 開啟電腦內建視訊鏡頭 (0 通常為預設鏡頭)
     cap = cv2.VideoCapture(0)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1080)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 960)
-    print('Camera is ready to film.')
-    ## filming...
+
     while cap.isOpened():
-        ret, frame = cap.read()
-        ## model yolov3-tiny is fast but not accurate
-        bbox, label, conf = cvlib.detect_common_objects(frame,
-                                                model ='yolov3', 
-                                                confidence = 0.5,
-                                                enable_gpu = False
-        )
+        success, frame = cap.read()
+        if not success:
+            print("無法讀取鏡頭畫面")
+            break
 
-        ## draw bounding box over detected objects
-        out = draw_bbox(frame, bbox, label, conf)
-        ## display output
-        cv2.imshow("Human being detection", out)
+        # 進行影像推理 (stream=True 可優化連續影格記憶體)
+        results = model(frame, stream=True,verbose=False)  # verbose=False 可關閉詳細輸出
 
-        person_count = len([l for l in label if l == 'person'])
-        l = set(label)  # l refers to other items 
-        l.remove('person') if 'person' in l else False
-
-        print('The number of figure now is',person_count)
-        
-        key = cv2.waitKey(1)
-        ## if user press any keys on the keyboard, Window will be closed.
-        # if key > 0:
-        #     break
-        if cv2.getWindowProperty('Human being detection', cv2.WND_PROP_VISIBLE) < 1:
+        # 繪製偵測結果到畫面上
+        for r in results:
+            print(f"偵測到 {len(r.boxes)} 張人臉")
+            annotated_frame = r.plot()
+            
+        # 顯示視窗
+        cv2.imshow("Ultralytics Face Detection", annotated_frame)
+        cv2.waitKey(1)
+        # 手動關閉視窗即可退出
+        if cv2.getWindowProperty('Ultralytics Face Detection', cv2.WND_PROP_VISIBLE) < 1:
             print("ALL WINDOWS ARE CLOSED")
             break
 
+    # 釋放資源
     cap.release()
-    ## release resources
     cv2.destroyAllWindows()
 
-    return 'nice camera'
 
 
 A_tool = {
@@ -163,7 +160,6 @@ def call_function(name): ## execute the function that Ai decide
         return SST()
     if name == 'human_watch':
         return human_watch()
-
 
 
 def confirm_box(bucket): # confirm an ai folder is None or not, If not, create a new one.
@@ -279,7 +275,5 @@ while True:
     finally:
         for i in os.listdir():
             os.remove(i) if i.endswith('.wav') or i.endswith('.mp3') or i.endswith('.txt') else False
-
-
 
 
