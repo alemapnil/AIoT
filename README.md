@@ -1,6 +1,6 @@
 # AIoT
 ## Description
-Welcome to my project ! This is an AI robot allowing you to realise 3 functions such as playing the sound, speech to text, detecting the number of human beings through your command of voice. This application can only be executed in the __Windows__ OS with the environment of __Python3.11__ . I promise you'll find it very interesting and comprehend how formidable AI's power is. 
+Welcome to my project ! This is an AI robot allowing you to realise 3 functions such as playing the sound, speech to text, detecting the number of human beings through your command of voice. This application can only be executed in the __Windows OS__ with the environment of __Python3.11__ . I promise you'll find it very interesting and comprehend how formidable AI's power is. 
 ## Motivation
 I'm curious about the achievement that AI can fulfil, and I'm also eager to apply new technologies to my project to upgrade my capacity of software engineering. 
 ## OpenAI
